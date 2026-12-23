@@ -1,4 +1,4 @@
-name: Check Osako Project
+name: Inspect Osako
 
 on:
   push:
@@ -7,32 +7,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  check:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Check ZIP files
-        run: |
-          ls -lh *.zip
-
-      - name: Extract project
+      - name: Inspect project
         run: |
           mkdir -p project
           unzip -q "Osako-Supabase-Login.zip" -d project
 
-      - name: Inspect project structure
-        run: |
-          echo "===== Gradle files ====="
-          find project -type f \( -name "gradlew" -o -name "gradlew.bat" -o -name "*.gradle" -o -name "*.gradle.kts" -o -name "gradle-wrapper.properties" \) -print
+          echo "===== ROOT BUILD ====="
+          cat project/build.gradle
 
-          echo "===== Nested ZIP files ====="
-          find project -type f -iname "*.zip" -print
+          echo "===== APP BUILD ====="
+          cat project/app/build.gradle
 
-          echo "===== Project files ====="
-          find project -maxdepth 4 -type f | sed -n '1,100p'
+          echo "===== SETTINGS ====="
+          cat project/settings.gradle
 
-          echo "===== Project directories ====="
-          find project -maxdepth 3 -type d
+          echo "===== ASSETS ====="
+          du -sh project/app/src/main/assets || true
