@@ -1,4 +1,4 @@
-name: Inspect Osako
+name: Build Osako APK
 
 on:
   push:
@@ -7,25 +7,36 @@ on:
   workflow_dispatch:
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Inspect project
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
         run: |
           mkdir -p project
           unzip -q "Osako-Supabase-Login.zip" -d project
 
-          echo "===== ROOT BUILD ====="
-          cat project/build.gradle
+      - name: Build APK
+        working-directory: project
+        run: gradle :app:assembleDebug --stacktrace
 
-          echo "===== APP BUILD ====="
-          cat project/app/build.gradle
-
-          echo "===== SETTINGS ====="
-          cat project/settings.gradle
-
-          echo "===== ASSETS ====="
-          du -sh project/app/src/main/assets || true
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Osako-Community-APK
+          path: project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
