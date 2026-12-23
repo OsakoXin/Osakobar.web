@@ -1,4 +1,4 @@
-name: Build Osako APK
+name: Check Osako Project
 
 on:
   push:
@@ -7,37 +7,32 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Check ZIP files
+        run: |
+          ls -lh *.zip
 
       - name: Extract project
         run: |
           mkdir -p project
           unzip -q "Osako-Supabase-Login.zip" -d project
 
-      - name: Build APK
+      - name: Inspect project structure
         run: |
-          GRADLEW=$(find project -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "gradlew not found"
-            exit 1
-          fi
-          cd "$(dirname "$GRADLEW")"
-          bash gradlew assembleDebug --stacktrace
+          echo "===== Gradle files ====="
+          find project -type f \( -name "gradlew" -o -name "gradlew.bat" -o -name "*.gradle" -o -name "*.gradle.kts" -o -name "gradle-wrapper.properties" \) -print
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Osako-APK
-          path: project/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          echo "===== Nested ZIP files ====="
+          find project -type f -iname "*.zip" -print
+
+          echo "===== Project files ====="
+          find project -maxdepth 4 -type f | sed -n '1,100p'
+
+          echo "===== Project directories ====="
+          find project -maxdepth 3 -type d
